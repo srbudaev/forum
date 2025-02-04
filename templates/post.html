@@ -71,7 +71,6 @@
                             {{if or (eq .UserID $.User.ID) $.User.IsAdmin}}
                                 <div class="comment-actions">
                                     <button onclick="toggleEditComment({{.ID}})" class="edit-btn">
-                                        ✏️ Edit
                                     </button>
                                     <form method="POST" action="/api/comment/delete" style="display: inline;">
                                         <input type="hidden" name="comment_id" value="{{.ID}}">

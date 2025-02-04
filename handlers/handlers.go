@@ -100,7 +100,7 @@ func (h *Handler) getCategories() ([]Category, error) {
 	var categories []Category
 	for rows.Next() {
 		var cat Category
-		if err := rows.Scan(&cat.ID, &cat.Name, &cat.Description); err != nil {
+		if err := rows.Scan(&cat.ID, &cat.Name, &cat.Description, &cat.PostCount); err != nil {
 			return nil, err
 		}
 		categories = append(categories, cat)

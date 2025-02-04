@@ -18,8 +18,8 @@ const (
 )
 
 type LoginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	Email    string 
+	Password string 
 }
 
 func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {

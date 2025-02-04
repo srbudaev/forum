@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
 	"strconv"
@@ -10,7 +9,7 @@ import (
 
 var location *time.Location
 
-//this will initialize the location for a timezone as soon as the package is loaded
+// this will initialize the location for a timezone as soon as the package is loaded
 func init() {
 	var err error
 	location, err = time.LoadLocation("Europe/Helsinki") // UTC+2
@@ -202,11 +201,11 @@ func (h *Handler) ReactToComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]interface{}{
-		"likes":    likes,
-		"dislikes": dislikes,
-	})
+	// w.Header().Set("Content-Type", "application/json")
+	// json.NewEncoder(w).Encode(map[string]interface{}{
+	// 	"likes":    likes,
+	// 	"dislikes": dislikes,
+	// })
 }
 
 func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {

@@ -16,7 +16,6 @@
             </div>
             <div class="nav-links">
                 <a href="/">Home</a>
-                <a href="/categories">Categories</a>
                 <a href="/rules">Rules</a>
                 {{ if .User }}
                     <!-- Debug info -->
@@ -24,7 +23,7 @@
                         User ID: {{.User.ID}}
                         Is Admin: {{.User.IsAdmin}}
                     </div>
-                    <a href="/post/new">Create Post</a>
+                    <!-- <a href="/post/new">Create Post</a> -->
                     <a href="/logout">Logout</a>
                 {{ else }}
                     <a href="/login">Login</a>

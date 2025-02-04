@@ -142,7 +142,7 @@ func (h *Handler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 	// 	for i := range posts {
 	// 		var reactionType string
 	// 		err := h.db.QueryRow(`
-	// 			SELECT type FROM reactions 
+	// 			SELECT type FROM reactions
 	// 			WHERE user_id = ? AND post_id = ?`,
 	// 			user.ID, posts[i].ID,
 	// 		).Scan(&reactionType)

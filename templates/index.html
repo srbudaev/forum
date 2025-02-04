@@ -1,5 +1,5 @@
-{{ define "content" }}
-<div class="container">
+{{define "index.html"}}
+    {{template "header" .}}
     <div class="filters">
         <h3>Filters</h3>
         <form method="GET" action="/" class="filter-form">
@@ -24,50 +24,21 @@
             <button type="submit">Apply Filters</button>
         </form>
     </div>
+    {{ if .User }}
+    <a href="/post/new" class="view-posts">Create Post</a>
+    {{ end }}
 
-    <div class="posts">
-        {{ range .Posts }}
-        <article class="post-preview">
-            {{ if .Categories }}
-                <div class="post-categories">
-                    {{ range $index, $category := .Categories }}{{ if $index }}, {{ end }}{{ $category }}{{ end }}
+    <div class="categories-container">
+        <div class="categories-grid">
+            {{range .Categories}}
+                <div class="category-card">
+                    <h2>{{.Name}}</h2>
+                    <p>{{.Description}}</p>
+                    <p>{{.PostCount}} posts</p>
+                    <a href="/category/{{.ID}}" class="view-posts">View Posts</a>
                 </div>
-            {{ end }}
-            <h2><a href="/post/{{ .ID }}">{{ .Title }}</a></h2>
-            <div class="post-meta">
-                <time>{{ .CreatedAt }}</time>
-                <span class="author">By {{ .Username }}</span>
-                
-                <span class="comment-count">
-                    <a href="/post/{{ .ID }}#comments">
-                        💬 {{ .CommentCount }} {{ if eq .CommentCount 1 }}comment{{ else }}comments{{ end }}
-                    </a>
-                </span>
-            </div>
-            
-            <div class="reactions">
-                <button class="like-btn {{ if .UserLiked }}active{{ end }}" 
-                        data-post-id="{{ .ID }}" 
-                        data-type="like">
-                    👍 {{ .Likes }}
-                </button>
-                <button class="dislike-btn {{ if .UserDisliked }}active{{ end }}" 
-                        data-post-id="{{ .ID }}" 
-                        data-type="dislike">
-                    👎 {{ .Dislikes }}
-                </button>
-            </div>
-        </article>
-        {{ end }}
+            {{end}}
+        </div>
     </div>
-</div>
-
-<script src="/static/js/reactions.js"></script>
-<script src="/static/js/filters.js"></script>
-{{ end }}
-
-{{ define "index.html" }}
-    {{ template "header" . }}
-    {{ template "content" . }}
-    {{ template "footer" . }}
-{{ end }} 
+    {{template "footer" .}}
+{{end}} 
