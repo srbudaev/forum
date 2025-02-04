@@ -1,69 +1,25 @@
 package handlers
 
 import (
-	"database/sql"
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 )
 
-// При получении постов для главной страницы
-func getPosts(db *sql.DB) []Post {
-	query := `
-		SELECT p.id, p.title, p.content, p.username, p.created_at, p.user_id,
-			   p.likes, p.dislikes, GROUP_CONCAT(DISTINCT c.name) as categories,
-			   COUNT(DISTINCT cm.id) as comment_count
-		FROM posts p
-		LEFT JOIN post_categories pc ON p.id = pc.post_id
-		LEFT JOIN categories c ON pc.category_id = c.id
-		LEFT JOIN comments cm ON p.id = cm.post_id
-		GROUP BY p.id, p.title, p.content, p.username, p.created_at, p.user_id,
-				 p.likes, p.dislikes
-		ORDER BY p.created_at DESC
-	`
-	rows, err := db.Query(query)
-	if err != nil {
-		log.Printf("Query error: %v", err)
-		return nil
-	}
-	defer rows.Close()
-
-	var posts []Post
-	for rows.Next() {
-		var p Post
-		var categories sql.NullString
-		err := rows.Scan(
-			&p.ID, &p.Title, &p.Content, &p.Username, &p.CreatedAt, &p.UserID,
-			&p.Likes, &p.Dislikes, &categories, &p.CommentCount,
-		)
-		if err != nil {
-			log.Printf("Scan error: %v", err)
-			continue
-		}
-		if categories.Valid {
-			p.Categories = strings.Split(categories.String, ",")
-		}
-		log.Printf("Post: ID=%d, Title=%s, Comments=%d, Categories=%v",
-			p.ID, p.Title, p.CommentCount, p.Categories)
-		posts = append(posts, p)
-	}
-	return posts
-}
-
+// this function will handle the category page
 func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
-	// Получаем ID категории из URL и добавляем логирование
+	//getting the category ID from the URL
 	categoryIDStr := r.URL.Path[len("/category/"):]
 	log.Printf("Accessing category with ID: %s", categoryIDStr)
 
-	// Проверяем, что ID не пустой
+	//it will check if the category ID is empty
 	if categoryIDStr == "" {
 		log.Printf("Empty category ID")
 		http.Error(w, "Category not found", http.StatusNotFound)
 		return
 	}
 
-	// Конвертируем строку в int64
+	//parsing the category ID from the string to an integer
 	categoryID, err := strconv.ParseInt(categoryIDStr, 10, 64)
 	if err != nil {
 		log.Printf("Invalid category ID: %v", err)
@@ -71,7 +27,7 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Получаем информацию о категории
+	//getting the category from the database
 	var category Category
 	err = h.db.QueryRow("SELECT id, name, description FROM categories WHERE id = ?", categoryID).
 		Scan(&category.ID, &category.Name, &category.Description)
@@ -82,7 +38,7 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("Found category: %s", category.Name)
 
-	// Обновляем запрос для категорий
+	//creating a query to get the posts in the category
 	query := `
 		SELECT p.id, p.title, p.content, p.username, p.created_at, p.user_id,
 			   p.likes, p.dislikes, c.name as category_name,
@@ -96,7 +52,7 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 				 p.likes, p.dislikes, c.name
 		ORDER BY p.created_at DESC
 	`
-
+	//starting the query
 	rows, err := h.db.Query(query, categoryID)
 	if err != nil {
 		log.Printf("Error getting posts: %v", err)
@@ -105,6 +61,7 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 
+	//iterating the results and adding them to the posts slice
 	var posts []Post
 	for rows.Next() {
 		var p Post
@@ -122,24 +79,27 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("Found %d posts in category", len(posts))
 
+	//rendering the category page
 	data := TemplateData{
 		Posts:    posts,
 		Category: &category,
 	}
 
+	//executing the template
 	if err := h.templates.ExecuteTemplate(w, "category.html", data); err != nil {
 		log.Printf("Template error: %v", err)
 		http.Error(w, "Error rendering page", http.StatusInternalServerError)
 	}
 }
 
+// this function will handle the home page
 func (h *Handler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
 		return
 	}
 
-	// Получаем все категории
+	//getting the categories
 	categories, err := h.getCategories()
 	if err != nil {
 		log.Printf("Error getting categories: %v", err)
@@ -147,52 +107,61 @@ func (h *Handler) HomeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Получаем пользователя из сессии
+	//getting the user
 	user := h.GetSessionUser(r)
 
-	// Получаем параметры фильтрации и преобразуем categoryID в int64
-	categoryIDStr := r.URL.Query().Get("category")
-	var selectedCategoryID int64
-	if categoryIDStr != "" {
-		var err error
-		selectedCategoryID, err = strconv.ParseInt(categoryIDStr, 10, 64)
-		if err != nil {
-			log.Printf("Invalid category ID: %v", err)
-			selectedCategoryID = 0
-		}
-	}
-
-	showMyPosts := r.URL.Query().Get("my_posts") == "true"
-	showLikedPosts := r.URL.Query().Get("liked_posts") == "true"
-
-	// Получаем посты с учетом фильтров
-	posts := getPosts(h.db)
-
-	// Если пользователь авторизован, получаем информацию о его реакциях
-	if user != nil {
-		for i := range posts {
-			var reactionType string
-			err := h.db.QueryRow(`
-				SELECT type FROM reactions 
-				WHERE user_id = ? AND post_id = ?`,
-				user.ID, posts[i].ID,
-			).Scan(&reactionType)
-
-			if err == nil {
-				posts[i].UserLiked = reactionType == "like"
-				posts[i].UserDisliked = reactionType == "dislike"
-			}
-		}
-	}
-
 	data := TemplateData{
-		User:             user,
-		Posts:            posts,
-		Categories:       categories,
-		SelectedCategory: selectedCategoryID,
-		ShowMyPosts:      showMyPosts,
-		ShowLikedPosts:   showLikedPosts,
+		User:       user,
+		Categories: categories,
 	}
+
+	// //getting the selected category
+	// categoryIDStr := r.URL.Query().Get("category")
+	// var selectedCategoryID int64
+	// if categoryIDStr != "" {
+	// 	selectedCategoryID, err = strconv.ParseInt(categoryIDStr, 10, 64)
+	// 	if err != nil {
+	// 		log.Printf("Invalid category ID: %v", err)
+	// 		selectedCategoryID = 0
+	// 	}
+	// }
+
+	// showMyPosts := r.URL.Query().Get("my_posts") == "true"
+	// showLikedPosts := r.URL.Query().Get("liked_posts") == "true"
+
+	// //getting the posts
+	// posts, err := h.GetPosts(w, r)
+	// if err != nil {
+	// 	log.Printf("Error getting posts: %v", err)
+	// 	http.Error(w, "Server error", http.StatusInternalServerError)
+	// 	return
+	// }
+
+	// // reaction from the user
+	// if user != nil {
+	// 	for i := range posts {
+	// 		var reactionType string
+	// 		err := h.db.QueryRow(`
+	// 			SELECT type FROM reactions 
+	// 			WHERE user_id = ? AND post_id = ?`,
+	// 			user.ID, posts[i].ID,
+	// 		).Scan(&reactionType)
+
+	// 		if err == nil {
+	// 			posts[i].UserLiked = reactionType == "like"
+	// 			posts[i].UserDisliked = reactionType == "dislike"
+	// 		}
+	// 	}
+	// }
+
+	// data := TemplateData{
+	// 	User:             user,
+	// 	Posts:            posts,
+	// 	Categories:       categories,
+	// 	SelectedCategory: selectedCategoryID,
+	// 	ShowMyPosts:      showMyPosts,
+	// 	ShowLikedPosts:   showLikedPosts,
+	// }
 
 	if err := h.templates.ExecuteTemplate(w, "index.html", data); err != nil {
 		log.Printf("Template error: %v", err)
