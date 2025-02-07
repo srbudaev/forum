@@ -24,12 +24,12 @@
                     {{ .Content }}
                 </div>
 
-                <div class="reactions">
-                    <div class="post-buttons">
-                        <button class="share-button" onclick="sharePost('{{ .Title }}')">
+                <!-- <div class="reactions">
+                    <div class="post-buttons"> -->
+                        <!-- <button class="share-button" onclick="sharePost('{{ .Title }}')">
                             <i class="fas fa-share"></i> Share
-                        </button>
-                    </div>
+                        </button> -->
+                    <!-- </div> -->
                     {{ if $.User }}
                         <button class="like-btn {{ if .UserLiked }}active{{ end }}" 
                                 data-post-id="{{ .ID }}" 
