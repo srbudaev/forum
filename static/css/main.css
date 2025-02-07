@@ -174,17 +174,17 @@ a img {
     left: 20px;
 }
 
-.input-field:focus ~ .label,
+.input-field:focus ~ .label, 
 .input-field:valid .label {
-    position: absolute;
+    /* position: absolute; */
     font-size: 14px;
-    top: 10px;
+    top: 10px; 
     left: 10px;
     background-color: var(--primary-color);
     color: var(--black-color);
     border-radius: 30px;
     padding: 0 10px;
-}
+} 
 
 .icon {
     position: absolute;
