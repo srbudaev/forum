@@ -160,7 +160,7 @@ nav {
 
 footer {
     background-color: #333;
-    color: white;
+    color: #000000;
     padding: 2rem 0;
     margin-top: 3rem;
 }
@@ -168,38 +168,64 @@ footer {
 .footer-content {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    /* gap: 2rem; */
     margin-bottom: 2rem;
+    text-align: center;
 }
 
-.footer-section h4 {
+.footer-section {
+    text-align: center;
+    margin: 1rem 0;
+}
+
+.footer-section h4,
+.footer-section h5,
+.footer-section h6 {
     margin-bottom: 1rem;
-    color: #fff;
+    color: #000000;
+    text-align: center;
 }
 
 .footer-section ul {
     list-style: none;
     padding: 0;
+    text-align: center;
 }
 
 .footer-section ul li {
     margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.footer-section p {
+    text-align: center;
+    color: #000000;
 }
 
 .footer-section a {
-    color: #fff;
+    color: #000000;
+    text-decoration: none;
+    transition: color 0.3s ease;
+    display: inline-block;
+}
+
+.footer-section a:hover {
+    color: #666;
+}
+
+.footer-section p a {
+    color: #000000;
     text-decoration: none;
     transition: color 0.3s ease;
 }
 
-.footer-section a:hover {
-    color: #ddd;
+.footer-section p a:hover {
+    color: #666;
 }
 
 .footer-bottom {
     text-align: center;
     padding-top: 1rem;
-    border-top: 1px solid rgba(255,255,255,0.1);
+    border-top: 1px solid rgba(0,0,0,0.1);
 }
 
 /* Form styles */
