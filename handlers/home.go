@@ -71,14 +71,16 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 
 	//if the category ID is empty, return a 404 error
 	if categoryIDStr == "" {
-		h.ErrorHandler(w, "Category not found", http.StatusNotFound)
+		log.Printf("Category ID is empty")
+		h.ErrorHandler(w, "Something went wrong. Please try again later", http.StatusNotFound)
 		return
 	}
 
 	//convert the category ID to an int64 because it is a string
 	categoryID, err := strconv.ParseInt(categoryIDStr, 10, 64)
 	if err != nil {
-		h.ErrorHandler(w, "Invalid category ID", http.StatusBadRequest)
+		log.Printf("Error parsing category ID: %v", err)
+		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusBadRequest)
 		return
 	}
 
@@ -87,7 +89,8 @@ func (h *Handler) CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	err = h.db.QueryRow("SELECT id, name, description FROM categories WHERE id = ?", categoryID).
 		Scan(&category.ID, &category.Name, &category.Description)
 	if err != nil {
-		h.ErrorHandler(w, "Category not found", http.StatusNotFound)
+		log.Printf("Error getting category: %v", err)
+		h.ErrorHandler(w, "Something went wrong. Please try again later", http.StatusNotFound)
 		return
 	}
 

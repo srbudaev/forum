@@ -24,7 +24,8 @@ func (h *Handler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	// Parse form
 	if err := r.ParseForm(); err != nil {
-		h.ErrorHandler(w, "Failed to parse form", http.StatusBadRequest)
+		log.Printf("Failed to parse form: %v", err)
+		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusBadRequest)
 		return
 	}
 
@@ -41,7 +42,8 @@ func (h *Handler) AddComment(w http.ResponseWriter, r *http.Request) {
 	// Check if postID is a valid number
 	pid, err := strconv.ParseInt(postID, 10, 64)
 	if err != nil {
-		h.ErrorHandler(w, "Invalid post ID", http.StatusBadRequest)
+		log.Printf("Error parsing post ID: %v", err)
+		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusBadRequest)
 		return
 	}
 
@@ -61,30 +63,15 @@ func (h *Handler) AddComment(w http.ResponseWriter, r *http.Request) {
 	// Create comment with correct timestamp
 	now := time.Now().In(h.location)
 
-	// Start transaction
-	tx, err := h.db.Begin()
-	if err != nil {
-		log.Printf("Database error: %v", err)
-		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusInternalServerError)
-		return
-	}
-	defer tx.Rollback()
 
 	//inserting the comment into the database
-	result, err := tx.Exec(`
-		INSERT INTO comments (post_id, user_id, content, username, created_at)
-		VALUES (?, ?, ?, ?, ?)
+	result, err := h.db.Exec(`
+	INSERT INTO comments (post_id, user_id, content, username, created_at)
+	VALUES (?, ?, ?, ?, ?)
 	`, pid, user.ID, content, user.Username, now)
 
 	if err != nil {
 		log.Printf("Error creating comment: %v", err)
-		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusInternalServerError)
-		return
-	}
-
-	//committing the transaction
-	if err := tx.Commit(); err != nil {
-		log.Printf("Database error: %v", err)
 		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusInternalServerError)
 		return
 	}
