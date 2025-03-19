@@ -39,7 +39,8 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	//this will analyze the form data and parses it
 	if err := r.ParseForm(); err != nil {
-		h.ErrorHandler(w, "Failed to parse form", http.StatusBadRequest)
+		log.Printf("Failed to parse form: %v", err)
+		h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusBadRequest)
 		return
 	}
 	//this will get the email and password from the form
@@ -335,10 +336,11 @@ func (h *Handler) GetSessionUser(w http.ResponseWriter, r *http.Request) *User {
 			SameSite: http.SameSiteLaxMode,
 		})
 		//if we don't find the user, then we will return nil
-		if err != sql.ErrNoRows {
-
-			return nil
+		if err != sql.ErrNoRows { // If it's a real database error, log it and return a server error
+			log.Printf("Database error in GetSessionUser: %v", err) 
+			h.ErrorHandler(w, "Something went wrong. Please try again later.", http.StatusInternalServerError)	
 		}
+		return nil
 	}
 	//if the user is found, then we will log the user's information
 	return &user
